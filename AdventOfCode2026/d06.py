@@ -91,31 +91,32 @@ def partB():
   #   [γ₂, δ₂] = 1/det(b)[-d13[0], d12[0]]
 
   ivc = {v: k for k, v in COORDS.items()}
-  a1 = ivc[1]
-  a2 = ivc[2]
-  a3 = ivc[3]
+  a1 = complex(*ivc[1])
+  a2 = complex(*ivc[2])
+  a3 = complex(*ivc[3])
+  fa1 = complex(*ONE_TGT)
+  fa2 = complex(*TWO_TGT)
+  fa3 = complex(*THREE_TGT)
+  tgt = complex(*ivc[2026])
 
-  d12 = (a1[0] - a2[0], a1[1] - a2[1])
-  d13 = (a1[0] - a3[0], a1[1] - a3[1])
+  d12 = a1 - a2
+  d13 = a1 - a3
 
-  detB = d12[0] * d13[1] - d13[0] * d12[1]
-  g1, del1, g2, del2 = d13[1], -d12[1], -d13[0], d12[0]
+  detB = d12.real * d13.imag - d13.real * d12.imag
+  g1, del1, g2, del2 = d13.imag, -d12.imag, -d13.real, d12.real
 
-  mA1A2 = (ONE_TGT[0] - TWO_TGT[0], ONE_TGT[1] - TWO_TGT[1])
-  mA1A3 = (ONE_TGT[0] - THREE_TGT[0], ONE_TGT[1] - THREE_TGT[1])
+  mA1A2 = fa1 - fa2
+  mA1A3 = fa1 - fa3
 
-  mu1 = ((g1 * mA1A2[0] + del1 * mA1A3[0]) // detB, (g1 * mA1A2[1] + del1 * mA1A3[1]) // detB)
-  mu2 = ((g2 * mA1A2[0] + del2 * mA1A3[0]) // detB, (g2 * mA1A2[1] + del2 * mA1A3[1]) // detB)
+  mu1 = (g1 * mA1A2 + del1 * mA1A3) / detB
+  mu2 = (g2 * mA1A2 + del2 * mA1A3) / detB
 
-  m = lambda pt: (pt[0] * mu1[0] + pt[1] * mu2[0], pt[0] * mu1[1] + pt[1] * mu2[1])
-  ma1 = m(a1)
+  m = lambda pt: pt.real * mu1 + pt.imag * mu2
 
-  c = (ONE_TGT[0] - ma1[0], ONE_TGT[1] - ma1[1])
+  c = fa1 - m(a1)
 
-  f = lambda pt: (lambda m: (m[0] + c[0], m[1] + c[1]))(m(pt))
-
-  res = f(ivc[2026])
-  return f'{res[0]},{res[1]}'
+  res = m(tgt) + c
+  return f'{round(res.real)},{round(res.imag)}'
 
 print(f'Part A: {partA()}')
 print(f'Part B: {partB()}')
