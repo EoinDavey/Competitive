@@ -1,6 +1,5 @@
 import sys
-from collections import namedtuple,defaultdict,deque
-from itertools import product
+from collections import deque
 from heapq import heappop, heappush
 from functools import reduce
 
@@ -11,13 +10,19 @@ def lines():
 
 INP = lines()
 
-Graph = namedtuple('Graph', ('h', 'w', 'brd'))
-
 MVS = [(1, 0), (-1, 0), (0, 1), (0, -1)]
 
+def to1d(g, x, y):
+  return x * len(g[0]) + y
+
+def to2d(g, p):
+  return p // len(g[0]), p % len(g[0])
+
 def nbrs(g, pt):
-  n = [(pt[0] + dx, pt[1] + dy) for (dx, dy) in MVS]
-  return [(ux, uy) for (ux, uy) in n if 0 <= ux < g.h and 0 <= uy < g.w and g.brd[ux][uy] != '#']
+  w, h = len(g), len(g[0])
+  x, y = to2d(g, pt)
+  n = [(x + dx, y + dy) for (dx, dy) in MVS]
+  return [to1d(g, ux, uy) for (ux, uy) in n if 0 <= ux < len(g) and 0 <= uy < len(g[0]) and g[ux][uy] != '#']
 
 def initGs():
   regs = []
@@ -29,10 +34,11 @@ def initGs():
     regs.append(reg)
     reg = []
   regs.append(reg)
-  return [Graph(len(reg), len(reg[0]), reg) for reg in regs]
+  return regs
 
 def bfs(g, *us):
-  d = defaultdict(lambda: INF)
+  h, w = len(g), len(g[0])
+  d = [INF] * (h * w)
   q = deque(us)
   for u in us:
     d[u] = 0
@@ -40,54 +46,59 @@ def bfs(g, *us):
     u = q.popleft()
     du = d[u]
     for v in nbrs(g, u):
-      if v in d:
+      if d[v] != INF:
         continue
       d[v] = du + 1
       q.append(v)
   return d
 
 def find(g, k):
-  return [(x, y) for (x, y) in product(range(g.h), range(g.w)) if g.brd[x][y] == k]
+  return [to1d(g, x, y) for x in range(len(g)) for y in range(len(g[0])) if g[x][y] == k]
 
 def slvA(g):
+  h, w = len(g), len(g[0])
   sd = bfs(g, *find(g, 'S'))
   rbs = find(g, '@')
   return sum(sd[r] for r in find(g, '@'))
 
 def shft(g, u, mv):
-  x, y = u
-  dx, dy = mv
-  v = (x + dx, y + dy)
-  return v if v in nbrs(g, u) else u
+  x, y = to2d(g, u)
+  vx, vy = (x+mv[0],y+mv[1])
+  return to1d(g, vx, vy) if 0<=vx<len(g) and 0 <= vy < len(g[0]) and g[vx][vy] != '#' else u
 
 def slvB(g):
   ss = find(g, 'S')
+  h, w = len(g), len(g[0])
   sd = bfs(g, *ss)
+
+  nxt = [[shft(g, to1d(g, x, y), mv) for mv in MVS] for x in range(h) for y in range(w)]
 
   def h(u):
     return max(sd[r] for r in u)
 
   s = tuple(find(g, '@'))
   dhs = 0 + h(s)
-  q = [(dhs, s)]
+  q = [(dhs, h(s), s)]
 
-  d = defaultdict(lambda: INF)
-  d[s] = dhs
+  d = {s: 0}
   while q:
-    c, u = heappop(q)
-    dhu = d[u]
-    if c > dhu:
+    dhu, hu, u = heappop(q)
+    du = dhu - hu
+    if du > d.get(u, INF):
       continue
-    du = dhu - h(u)
-    if h(u) == 0:
-      return du
-    for mv in MVS:
-      v = tuple(shft(g, r, mv) for r in u)
-      dhv = (du + 1) + h(v)
-      if d[v] <= dhv:
+    for i in range(len(MVS)):
+      v = tuple(nxt[r][i] for r in u)
+      if v == u:
         continue
-      d[v] = dhv
-      heappush(q, (dhv, v))
+      dv = du + 1
+      if d.get(v, INF) <= dv:
+        continue
+      hv = h(v)
+      if hv == 0:
+        return dv
+      dhv = dv + hv
+      d[v] = dv
+      heappush(q, (dhv, hv, v))
   return INF
 
 def partA():
