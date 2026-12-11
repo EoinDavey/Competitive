@@ -1,6 +1,6 @@
 import sys
 import re
-from operator import add, sub, lt, gt
+from operator import add, sub
 from functools import partial
 
 def lines():
@@ -20,35 +20,22 @@ def parse():
     else:
       f = partial(sub, int(a))
       fi = f
-    cf = partial(lt if comp == '>' else gt, int(v)) if comp else None
+    cf = (comp, int(v)) if comp else None
     insts.append((f, fi, cf))
   return insts
+
+def evBnd(c, x):
+  op, b = c
+  return x > b if op == '>' else x < b
 
 def partA():
   ops = parse()
   x = 2026
   for (op, _, cf) in ops:
-    if cf and not cf(x):
+    if cf and not evBnd(cf, x):
       continue
     x = op(x)
   return x
-
-def capsat(rng, f):
-  lb, ub = rng
-  if f(lb) and f(ub):
-    return rng
-  if not (f(lb) or f(ub)):
-    return None
-
-  lv = f(lb)
-  l, r = lb, ub
-  while l < r:
-    md = (l + r + 1) // 2
-    if f(md) == lv:
-      l = md
-    else:
-      r = md - 1
-  return (lb, l) if lv else (l + 1, ub)
 
 def mrgRngs(rngs):
   rngs.sort()
@@ -63,6 +50,21 @@ def mrgRngs(rngs):
   o.append((l, r))
   return o
 
+def inv(cf):
+  op, b = cf
+  return ('<', b+1) if op == '>' else ('>', b - 1)
+
+def capsat(rng, f, fi, cf):
+  lb, ub = rng
+  evl = evBnd(cf, fi(lb))
+  evu = evBnd(cf, fi(ub))
+  if evl and evu:
+    return rng
+  if not (evl or evu):
+    return None
+  _, b = cf
+  return (lb, f(b)-1) if evl else (f(b) + 1, ub)
+
 def rngApply(r, op):
   o = (op(r[0]), op(r[1]))
   return (o[1], o[0]) if o[1] < o[0] else o
@@ -70,19 +72,20 @@ def rngApply(r, op):
 def partB():
   insts = parse()
 
+  id = lambda x: x
   rngs = [(2026, 2026)]
-  for _, op, cf in insts[::-1]:
+  for f, fi, cf in insts[::-1]:
     if not cf:
-      rngs = [rngApply(r, op) for r in rngs]
+      rngs = [rngApply(r, fi) for r in rngs]
     else:
       nrngs = []
       for r in rngs:
-        nopr = capsat(r, lambda x: not cf(x))
-        opr = capsat(r, lambda x: cf(op(x)))
+        nopr = capsat(r, id, id, inv(cf))
+        opr = capsat(r, f, fi, cf)
         if nopr:
           nrngs.append(nopr)
         if opr:
-          nrngs.append(rngApply(opr, op))
+          nrngs.append(rngApply(opr, fi))
       rngs = mrgRngs(nrngs)
   return sum(y - x + 1 for (x, y) in rngs)
 
