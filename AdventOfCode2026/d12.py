@@ -61,7 +61,7 @@ def djk(grd, u, xCsts):
       heappush(q, (dv, v))
   return d
 
-def buildCrossCosts(grd, xCsts):
+def buildXCsts(grd, xCsts):
   h, w = len(grd), len(grd[0])
   us = {
     TOP: (0, w // 2),
@@ -70,10 +70,7 @@ def buildCrossCosts(grd, xCsts):
     RGT: (h // 2, w - 1),
   }
   ds = [djk(grd, (d, us[d]), xCsts) for d in DIRS]
-  csts = {
-      (d1, d2): ds[d1].get((d2, us[d2]), None)
-        for d1 in DIRS for d2 in DIRS
-  }
+  csts = [[ds[d1].get((d2, us[d2]), None) for d2 in DIRS] for d1 in DIRS]
   return csts
 
 def partA():
@@ -81,11 +78,9 @@ def partA():
   zc = [[0]*len(DIRS) for _ in range(len(DIRS))]
   zCsts = {'.': zc, '#': zc}
 
-  kc = {sym: buildCrossCosts(m, zCsts) for sym, (_, m) in rms.items()}
-  xCsts = {sym: [[kc[sym].get((d1, d2), None) for d2 in DIRS] for d1 in DIRS] for sym in kc}
+  xCsts = {sym: buildXCsts(m, zCsts) for sym, (_, m) in rms.items()}
   for _ in range(9):
-    kc = {sym: buildCrossCosts(r, xCsts) for sym, (r, _) in rms.items()}
-    xCsts = {sym: [[kc[sym].get((d1, d2), None) for d2 in DIRS] for d1 in DIRS] for sym in kc}
-  return kc['T'][LFT,RGT]
+    xCsts = {sym: buildXCsts(r, xCsts) for sym, (r, _) in rms.items()}
+  return xCsts['T'][LFT][RGT]
 
 print(f'Part A: {partA()}')
